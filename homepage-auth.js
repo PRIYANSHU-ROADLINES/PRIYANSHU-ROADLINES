@@ -112,6 +112,9 @@ document.getElementById("headerMyQuotes");
 const headerPOD =
 document.getElementById("headerPOD");
 
+const headerGR =
+    document.getElementById("headerGR");
+
 const headerAdmin =
 document.getElementById("headerAdmin");
 
@@ -234,6 +237,10 @@ if (headerPOD) {
     headerPOD.style.display = "none";
 }
 
+if (headerGR) {
+    headerGR.style.display = "none";
+}
+
 if (headerAdmin) {
     headerAdmin.style.display = "none";
 }
@@ -288,6 +295,9 @@ resetHeader();
 if (headerPOD) {
     headerPOD.style.display = "flex";
 }
+if (headerGR) {
+    headerGR.style.display = "flex";
+}
 
 if (headerGetQuote) {
     headerGetQuote.style.display = "none";
@@ -309,6 +319,9 @@ resetHeader();
 
 if (headerPOD) {
     headerPOD.style.display = "flex";
+}
+if (headerGR) {
+    headerGR.style.display = "flex";
 }
 
 if (headerAdmin) {
