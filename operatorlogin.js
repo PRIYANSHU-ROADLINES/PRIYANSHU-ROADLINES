@@ -3,15 +3,19 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/fireba
 import {
     getFirestore,
     collection,
+    query,
+    where,
     getDocs
 }
 from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
 import {
     getAuth,
-    signInWithEmailAndPassword
+    signInWithEmailAndPassword,
+    signOut
 }
 from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+
 
 import {
     recordFailedLoginAttempt
@@ -45,7 +49,6 @@ document
     .getElementById("verifyBtn")
     .addEventListener("click", verifyOperator);
 
-
 async function verifyOperator() {
 
     const mobile =
@@ -61,49 +64,106 @@ async function verifyOperator() {
         document.getElementById("uniqueCode").value.trim();
 
     const password = uniqueCode;
-    
-    
-    const snap =
-        await getDocs(
-            collection(db, "operators")
-        );
 
+    let firebaseUser = null;
 
-    let found = false;
+    try {
+        const credential =
+            await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
 
-    let operatorRole = "";
-
-    let operatorName = "";
-
-    let operatorDesignation = "";
-
-    let operatorAuthUid = "";
-
-    snap.forEach((docItem) => {
-
-        const data = docItem.data();
-
-
-        if (
-            data.mobile === mobile &&
-            data.fullName === fullname &&
-            data.email === email &&
-            data.uniqueCode === uniqueCode &&
-            data.active === true
-        ) {
-
-            found = true;
-
-            operatorRole = data.role;
-
-            operatorName = data.fullName;
-
-            operatorDesignation = data.designation;
-            operatorAuthUid = data.authUid;
-            
+        firebaseUser = credential.user;
+    } catch {
+        try {
+            await recordFailedLoginAttempt({
+                loginType: "operator",
+                email: email,
+                mobile: mobile,
+                fullname: fullname
+            });
+        } catch {
+            // Keep technical security-module errors out of console
         }
 
-    });
+        alert("Invalid User");
+        return;
+    }
+
+    let found = false;
+    let operatorRole = "";
+    let operatorName = "";
+    let operatorDesignation = "";
+
+    try {
+        const operatorQuery = query(
+            collection(db, "operators"),
+            where("authUid", "==", firebaseUser.uid)
+        );
+
+        const snap = await getDocs(operatorQuery);
+
+        snap.forEach((docItem) => {
+            const data = docItem.data();
+
+            if (
+                data.mobile === mobile &&
+                data.fullName === fullname &&
+                data.email === email &&
+                data.uniqueCode === uniqueCode &&
+                data.active === true &&
+                data.authUid === firebaseUser.uid
+            ) {
+                found = true;
+                operatorRole = data.role;
+                operatorName = data.fullName;
+                operatorDesignation = data.designation;
+            }
+        });
+    } catch {
+        found = false;
+    }
+
+    if (!found) {
+        await signOut(auth);
+
+        try {
+            await recordFailedLoginAttempt({
+                loginType: "operator",
+                email: email,
+                mobile: mobile,
+                fullname: fullname
+            });
+        } catch {
+            // Keep technical security-module errors out of console
+        }
+
+        alert("Invalid User");
+        return;
+    }
+
+    localStorage.setItem("loggedIn", "true");
+    localStorage.setItem("role", operatorRole);
+    localStorage.setItem("name", operatorName);
+    localStorage.setItem("designation", operatorDesignation);
+    localStorage.setItem("email", email);
+
+    if (operatorRole === "staff") {
+        alert("Staff Verified Successfully");
+    } else if (operatorRole === "admin") {
+        alert("Administrator Login Successfully");
+    } else {
+        await signOut(auth);
+        localStorage.clear();
+        alert("Invalid User");
+        return;
+    }
+
+    window.location.href = "index.html";
+}
+
 
 
     // ============================================
