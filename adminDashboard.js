@@ -90,10 +90,36 @@ document.addEventListener(
 );
 
 
+let adminInitialized = false;
+
+window.openAdminSection = function (panelId) {
+    document
+        .querySelectorAll("#adminSidebar button[data-panel]")
+        .forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.panel === panelId);
+        });
+
+    document
+        .querySelectorAll(".admin-section")
+        .forEach((section) => {
+            section.hidden = section.id !== panelId;
+            section.style.display = section.id === panelId ? "" : "none";
+        });
+
+    const addModal = document.getElementById("addOperatorModal");
+    const editModal = document.getElementById("editOperatorModal");
+    if (addModal) addModal.style.display = "none";
+    if (editModal) editModal.style.display = "none";
+};
+
 async function checkAdminAccess(user) {
+    if (adminInitialized) {
+        return;
+    }
 
     const loggedIn =
         localStorage.getItem("loggedIn");
+
 
     const role =
         localStorage.getItem("role");
@@ -569,62 +595,36 @@ async function loadOperators() {
                     );
 
                 }
-                 document.querySelectorAll(".edit-operator-btn").forEach(button => {
-  button.addEventListener("click", async () => {
+                                 const editButton = card.querySelector(".edit-operator-btn");
 
-    const operatorId = button.dataset.id;
+                if (editButton) {
+                    editButton.addEventListener("click", () => {
+                        document.getElementById("editOperatorId").value =
+                            operatorDoc.id;
 
-    try {
-      const operatorDoc = await getDocs(
-        query(collection(db, "operators"))
-      );
+                        document.getElementById("editOperatorFullName").value =
+                            operator.fullName || "";
 
-      let operator = null;
+                        document.getElementById("editOperatorEmail").value =
+                            operator.email || "";
 
-      operatorDoc.forEach(docSnap => {
-        if (docSnap.id === operatorId) {
-          operator = {
-            id: docSnap.id,
-            ...docSnap.data()
-          };
-        }
-      });
+                        document.getElementById("editOperatorMobile").value =
+                            operator.mobile || "";
 
-      if (!operator) {
-        alert("Operator not found.");
-        return;
-      }
+                        document.getElementById("editOperatorDesignation").value =
+                            operator.designation || "";
 
-      document.getElementById("editOperatorId").value =
-        operator.id;
+                        document.getElementById("editOperatorRole").value =
+                            operator.role || "";
 
-      document.getElementById("editOperatorFullName").value =
-        operator.fullName || "";
+                        document.getElementById("editOperatorUniqueCode").value =
+                            operator.uniqueCode || "";
 
-      document.getElementById("editOperatorEmail").value =
-        operator.email || "";
+                        document.getElementById("editOperatorModal").style.display =
+                            "flex";
+                    });
+                }
 
-      document.getElementById("editOperatorMobile").value =
-        operator.mobile || "";
-
-      document.getElementById("editOperatorDesignation").value =
-        operator.designation || "";
-
-      document.getElementById("editOperatorRole").value =
-        operator.role || "";
-
-      document.getElementById("editOperatorUniqueCode").value =
-        operator.uniqueCode || "";
-
-      document.getElementById("editOperatorModal").style.display =
-        "flex";
-
-    } catch (error) {
-      console.error("Error loading operator:", error);
-      alert("Unable to load operator details.");
-    }
-  });
-});
 
             }
         );
@@ -704,73 +704,25 @@ if (!operatorsPanel) {
 // ============================================
 // OPERATORS BUTTON
 // ============================================
+document
+    .querySelectorAll("#adminSidebar button[data-panel]")
+    .forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const targetPanel = btn.dataset.panel;
+            window.openAdminSection(targetPanel);
 
-if (
-    operatorsMenuBtn &&
-    operatorsPanel
-) {
-
-    operatorsMenuBtn.addEventListener(
-        "click",
-        async () => {
-
-            console.log(
-                "Operators button clicked."
-            );
-
-
-            // ====================================
-            // HIDE SECURITY ALERT PANEL
-            // ====================================
-
-            if (securityPanel) {
-
-                securityPanel.style.display =
-                    "none";
-
+            if (targetPanel === "operatorsPanel") {
+                await loadOperators();
+            } else if (
+                targetPanel === "dashboardPanel" ||
+                targetPanel === "securityAlertsPanel"
+            ) {
+                await loadSecurityAlerts();
+            } else if (targetPanel === "podRequestsPanel") {
+                await loadPodRequests();
             }
-
-
-            // ====================================
-            // SHOW OPERATORS PANEL
-            // ====================================
-
-            operatorsPanel.style.display =
-                "block";
-
-
-            // ====================================
-            // UPDATE ACTIVE BUTTON
-            // ====================================
-
-            document
-                .querySelectorAll(
-                    ".sidebar button"
-                )
-                .forEach((button) => {
-
-                    button.classList.remove(
-                        "active"
-                    );
-
-                });
-
-
-            operatorsMenuBtn.classList.add(
-                "active"
-            );
-
-
-            // ====================================
-            // LOAD OPERATORS
-            // ====================================
-
-            await loadOperators();
-
-        }
-    );
-
-}
+        });
+    });
 
 
 // ============================================
@@ -2455,13 +2407,16 @@ if (unblockButton) {
         const adminDesignation =
             document.getElementById("adminDesignation");
 
-        if (adminDesignation) {
+                if (adminDesignation) {
 
             adminDesignation.textContent =
                 adminData.designation || "Administrator";
 
         }
+        adminInitialized = true;
+        window.openAdminSection("dashboardPanel");
         await loadSecurityAlerts();
+
 
     }
     catch (error) {
@@ -3459,72 +3414,8 @@ window.unblockDriverDevice = async function () {
 // OPEN POD REQUESTS PANEL
 // ------------------------------------------------------------
 
-if (
-    podRequestsMenuBtn &&
-    podRequestsPanel
-) {
+// Handled centrally by #adminSidebar button[data-panel]
 
-    podRequestsMenuBtn.addEventListener(
-        "click",
-        async () => {
-
-            console.log(
-                "POD Requests button clicked."
-            );
-
-
-            // HIDE ALL CURRENT PANELS
-
-            document
-                .querySelectorAll(
-                    ".main .panel"
-                )
-                .forEach(
-                    (panel) => {
-
-                        panel.style.display =
-                            "none";
-
-                    }
-                );
-
-
-            // SHOW POD REQUESTS
-
-            podRequestsPanel.style.display =
-                "block";
-
-
-            // UPDATE SIDEBAR ACTIVE STATE
-
-            document
-                .querySelectorAll(
-                    ".sidebar button"
-                )
-                .forEach(
-                    (button) => {
-
-                        button.classList.remove(
-                            "active"
-                        );
-
-                    }
-                );
-
-
-            podRequestsMenuBtn.classList.add(
-                "active"
-            );
-
-
-            // LOAD REQUESTS
-
-            await loadPodRequests();
-
-        }
-    );
-
-}
 
 
 // ------------------------------------------------------------
@@ -3720,26 +3611,16 @@ window.clearPodSelection = function () {
         );
 
 
-    if (selectedCount) {
-
-        selectedCount.textContent =
-            "0 POD selected";
-
+        if (selectedCount) {
+        selectedCount.textContent = "0 POD selected";
     }
 
+    const bulkActionBar = document.getElementById("podBulkActionBar");
+    if (bulkActionBar) {
+        bulkActionBar.style.display = "none";
+    }
 };
 
-    const bulkActionBar =
-        document.getElementById(
-            "podBulkActionBar"
-        );
-
-    if (bulkActionBar) {
-
-        bulkActionBar.style.display =
-            "none";
-
-    }
 // ============================================================
 // BULK REJECT
 // ============================================================
