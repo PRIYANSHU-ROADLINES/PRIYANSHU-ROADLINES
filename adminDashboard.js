@@ -3134,10 +3134,11 @@ window.approvePodRequest = async function (requestId) {
 
         });
 
-
-        // ----------------------------------------------------
-        // REMOVE PENDING REQUEST
-        // ----------------------------------------------------
+        await setDoc(doc(db, "podRequestStatus", grNo), {
+            grNo: grNo,
+            status: "Approved",
+            updatedAt: serverTimestamp()
+        });
 
         await deleteDoc(requestRef);
 
@@ -3219,8 +3220,14 @@ window.rejectPodRequest = async function (requestId) {
         }
 
 
-        // Delete pending request
+                await setDoc(doc(db, "podRequestStatus", requestId), {
+            grNo: requestId,
+            status: "Rejected",
+            updatedAt: serverTimestamp()
+        });
+
         await deleteDoc(requestRef);
+
 
 
         alert(
@@ -3681,10 +3688,13 @@ window.rejectSelectedPods = async function () {
             }
 
 
-            await deleteDoc(
-                requestRef
-            );
+                        await setDoc(doc(db, "podRequestStatus", requestId), {
+                grNo: requestId,
+                status: "Rejected",
+                updatedAt: serverTimestamp()
+            });
 
+            await deleteDoc(requestRef);
 
             rejectedCount++;
 
@@ -3904,16 +3914,16 @@ window.uploadSelectedPods = async function () {
             );
 
 
-            // --------------------------------------------
-            // REMOVE PENDING REQUEST
-            // --------------------------------------------
+                       await setDoc(doc(db, "podRequestStatus", grNo), {
+                grNo: grNo,
+                status: "Approved",
+                updatedAt: serverTimestamp()
+            });
 
-            await deleteDoc(
-                requestRef
-            );
-
+            await deleteDoc(requestRef);
 
             uploadedCount++;
+
 
         }
 
