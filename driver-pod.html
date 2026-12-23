@@ -602,7 +602,7 @@
 </div>
 
 
-            <div class="info">
+                        <div class="info">
 
                 ⚠️ Each GR / LR can have only one POD request.
                 <br>
@@ -613,7 +613,40 @@
 
         </div>
 
+        <section class="card" id="driverLocalHistorySection" style="margin-top:20px;">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+                <h3 style="margin:0;font-size:18px;">
+                    My Upload History
+                </h3>
+                <button
+                    type="button"
+                    id="refreshDriverHistoryBtn"
+                    style="
+                        padding:8px 12px;
+                        border:none;
+                        border-radius:6px;
+                        background:#1261a0;
+                        color:white;
+                        font-size:13px;
+                        font-weight:bold;
+                        cursor:pointer;
+                    "
+                >
+                    Refresh Status
+                </button>
+            </div>
+
+            <p style="margin:0 0 14px;font-size:12px;color:#666;">
+                Stored privately on this device only.
+            </p>
+
+            <div id="driverHistoryList"></div>
+
+        </section>
+
     </main>
+
 
 
     <script type="module">
@@ -919,11 +952,14 @@ async function checkDeviceBeforeForm() {
                 );
 
             if (uploadCard) {
-
-                uploadCard.style.display =
-                    "none";
-
+                uploadCard.style.display = "none";
             }
+
+            const historySection = document.getElementById("driverLocalHistorySection");
+            if (historySection) {
+                historySection.style.display = "none";
+            }
+
 
 
             // Show blocked screen
@@ -1213,6 +1249,148 @@ async function uploadToCloudinary(file) {
 // CREATE PENDING POD REQUEST
 // =========================================================
 
+const DRIVER_HISTORY_KEY = "prl_driver_pod_history_v1";
+
+function readDriverHistory() {
+    try {
+        const raw = localStorage.getItem(DRIVER_HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function writeDriverHistory(items) {
+    localStorage.setItem(
+        DRIVER_HISTORY_KEY,
+        JSON.stringify(items.slice(0, 50))
+    );
+}
+
+function getDriverStatusBadge(status) {
+    if (status === "Approved") {
+        return {
+            label: "Approved",
+            bg: "#e5f7e5",
+            color: "#168a16",
+            border: "#168a16"
+        };
+    }
+
+    if (status === "Rejected") {
+        return {
+            label: "Rejected",
+            bg: "#ffe5e5",
+            color: "#cc0000",
+            border: "#cc0000"
+        };
+    }
+
+    return {
+        label: "Working in Progress",
+        bg: "#fff1d6",
+        color: "#b56700",
+        border: "#e67e00"
+    };
+}
+
+function renderDriverHistory(items) {
+    const container = document.getElementById("driverHistoryList");
+    if (!container) return;
+
+    container.replaceChildren();
+
+    if (items.length === 0) {
+        const empty = document.createElement("p");
+        empty.style.cssText = "margin:0;color:#666;font-size:13px;text-align:center;";
+        empty.textContent = "No POD uploads saved on this device yet.";
+        container.appendChild(empty);
+        return;
+    }
+
+    items.forEach((item) => {
+        const badge = getDriverStatusBadge(item.status);
+        const card = document.createElement("div");
+        card.style.cssText =
+            `border:1px solid #ddd;border-left:5px solid ${badge.border};` +
+            "border-radius:8px;padding:12px;margin-bottom:10px;background:#fafafa;";
+
+        const top = document.createElement("div");
+        top.style.cssText =
+            "display:flex;justify-content:space-between;align-items:center;" +
+            "gap:8px;flex-wrap:wrap;margin-bottom:6px;";
+
+        const title = document.createElement("strong");
+        title.textContent = `GR / LR: ${item.grNo}`;
+
+        const pill = document.createElement("span");
+        pill.textContent = badge.label;
+        pill.style.cssText =
+            `padding:4px 10px;border-radius:14px;font-size:11px;` +
+            `font-weight:bold;background:${badge.bg};color:${badge.color};`;
+
+        top.appendChild(title);
+        top.appendChild(pill);
+
+        const details = document.createElement("p");
+        details.style.cssText = "margin:0;font-size:12px;color:#444;line-height:1.6;";
+        const dateLabel = item.submittedAt
+            ? new Date(item.submittedAt).toLocaleString("en-IN")
+            : "-";
+        details.textContent =
+            `Vehicle: ${item.vehicleNo || "-"} | ` +
+            `Driver: ${item.driverName || "-"} | ` +
+            `Uploaded: ${dateLabel}`;
+
+        card.appendChild(top);
+        card.appendChild(details);
+        container.appendChild(card);
+    });
+}
+
+async function syncDriverHistoryStatuses() {
+    const history = readDriverHistory();
+    renderDriverHistory(history);
+
+    if (history.length === 0) return;
+
+    let updated = false;
+
+    for (const item of history) {
+        if (item.status === "Approved" || item.status === "Rejected") {
+            continue;
+        }
+
+        try {
+            const snap = await getDoc(
+                doc(db, "podRequestStatus", item.grNo)
+            );
+            if (snap.exists()) {
+                const remoteStatus = snap.data().status;
+                if (remoteStatus && remoteStatus !== item.status) {
+                    item.status = remoteStatus;
+                    updated = true;
+                }
+            }
+        } catch {
+            // Keep existing local status if offline
+        }
+    }
+
+    if (updated) {
+        writeDriverHistory(history);
+    }
+
+    renderDriverHistory(history);
+}
+
+document
+    .getElementById("refreshDriverHistoryBtn")
+    ?.addEventListener("click", syncDriverHistoryStatuses);
+
+syncDriverHistoryStatuses();
+
 async function createPodRequest(
     grNo,
     vehicleNo,
@@ -1260,7 +1438,30 @@ async function createPodRequest(
         }
     );
 
+    await setDoc(
+        doc(db, "podRequestStatus", grNo),
+        {
+            grNo: grNo,
+            status: "Pending",
+            updatedAt: serverTimestamp()
+        }
+    );
+
+    const history = readDriverHistory().filter(
+        (item) => item.grNo !== grNo
+    );
+    history.unshift({
+        grNo: grNo,
+        vehicleNo: vehicleNo,
+        driverName: driverName,
+        submittedAt: new Date().toISOString(),
+        status: "Pending"
+    });
+    writeDriverHistory(history);
+    renderDriverHistory(history);
+
 }
+
 
     // =========================================================
     // FORM SUBMISSION
