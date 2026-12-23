@@ -11,8 +11,11 @@ import {
     doc,
     getDoc,
     collection,
+    query,
+    where,
     getDocs
 } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+
 
 const firebaseConfig = {
 
@@ -613,10 +616,13 @@ onAuthStateChanged(
 
             try {
 
+                               const operatorQuery = query(
+                    collection(db, "operators"),
+                    where("authUid", "==", user.uid)
+                );
+
                 const operatorSnap =
-                    await getDocs(
-                        collection(db, "operators")
-                    );
+                    await getDocs(operatorQuery);
 
 
                 let validOperator = false;
