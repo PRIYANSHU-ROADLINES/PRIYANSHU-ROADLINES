@@ -1587,16 +1587,29 @@ document
     .getElementById("clearDriverHistoryBtn")
     ?.addEventListener("click", () => {
         const history = readDriverHistory();
-        if (history.length === 0) {
-            return;
-        }
-        if (!confirm("Delete all upload history saved on this device?")) {
-            return;
-        }
-        localStorage.removeItem(DRIVER_HISTORY_KEY);
-        renderDriverHistory([]);
-    });
+        const completedCount = history.filter(
+            (item) => item.status === "Approved" || item.status === "Rejected"
+        ).length;
 
+        if (completedCount === 0) {
+            alert("No Approved or Rejected history to delete. Working in Progress entries are kept.");
+            return;
+        }
+
+        if (
+            !confirm(
+                `Delete ${completedCount} completed record(s)? Working in Progress items will stay saved.`
+            )
+        ) {
+            return;
+        }
+
+        const remaining = history.filter(
+            (item) => item.status !== "Approved" && item.status !== "Rejected"
+        );
+        writeDriverHistory(remaining);
+        renderDriverHistory(remaining);
+    });
 
 syncDriverHistoryStatuses();
 
