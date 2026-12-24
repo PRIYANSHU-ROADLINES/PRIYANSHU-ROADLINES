@@ -277,13 +277,65 @@
     cursor: pointer;
 }
 
+.driver-loader-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.65);
+    padding: 20px;
+    align-items: center;
+    justify-content: center;
+}
+
+.driver-loader-box {
+    background: #fff;
+    padding: 26px 28px;
+    border-radius: 12px;
+    text-align: center;
+    min-width: 220px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.driver-spinner {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 14px;
+    border: 4px solid #eee;
+    border-top: 4px solid #e00000;
+    border-radius: 50%;
+    animation: driverSpin 0.8s linear infinite;
+}
+
+.driver-loader-box p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #222;
+}
+
+@keyframes driverSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
     </style>
+
 
 </head>
 
 <body>
 
+    <div id="driverLoaderOverlay" class="driver-loader-overlay" role="status" aria-live="polite">
+        <div class="driver-loader-box">
+            <div class="driver-spinner"></div>
+            <p id="driverLoaderText">Loading...</p>
+        </div>
+    </div>
+
     <header class="header">
+
 
         <img
             src="images/logo.png"
@@ -1349,40 +1401,57 @@ function renderDriverHistory(items) {
     });
 }
 
+function showDriverLoader(text = "Loading...") {
+    const overlay = document.getElementById("driverLoaderOverlay");
+    const label = document.getElementById("driverLoaderText");
+    if (label) label.textContent = text;
+    if (overlay) overlay.style.display = "flex";
+}
+
+function hideDriverLoader() {
+    const overlay = document.getElementById("driverLoaderOverlay");
+    if (overlay) overlay.style.display = "none";
+}
+
 async function syncDriverHistoryStatuses() {
     const history = readDriverHistory();
     renderDriverHistory(history);
 
     if (history.length === 0) return;
 
+    showDriverLoader("Checking POD status...");
     let updated = false;
 
-    for (const item of history) {
-        if (item.status === "Approved" || item.status === "Rejected") {
-            continue;
-        }
-
-        try {
-            const snap = await getDoc(
-                doc(db, "podRequestStatus", item.grNo)
-            );
-            if (snap.exists()) {
-                const remoteStatus = snap.data().status;
-                if (remoteStatus && remoteStatus !== item.status) {
-                    item.status = remoteStatus;
-                    updated = true;
-                }
+    try {
+        for (const item of history) {
+            if (item.status === "Approved" || item.status === "Rejected") {
+                continue;
             }
-        } catch {
-            // Keep existing local status if offline
+
+            try {
+                const snap = await getDoc(
+                    doc(db, "podRequestStatus", item.grNo)
+                );
+                if (snap.exists()) {
+                    const remoteStatus = snap.data().status;
+                    if (remoteStatus && remoteStatus !== item.status) {
+                        item.status = remoteStatus;
+                        updated = true;
+                    }
+                }
+            } catch {
+                // Keep existing local status if offline
+            }
         }
-    }
 
-    if (updated) {
-        writeDriverHistory(history);
-    }
+        if (updated) {
+            writeDriverHistory(history);
+        }
 
-    renderDriverHistory(history);
+        renderDriverHistory(history);
+    } finally {
+        hideDriverLoader();
+    }
 }
 
 document
@@ -1399,66 +1468,54 @@ async function createPodRequest(
     imageUrl
 ) {
 
-    const requestRef =
-        doc(
-            db,
-            "podUploadRequests",
-            grNo
+    showDriverLoader("Submitting POD...");
+
+    try {
+        const requestRef =
+            doc(
+                db,
+                "podUploadRequests",
+                grNo
+            );
+
+        await setDoc(
+            requestRef,
+            {
+                grNo: grNo,
+                vehicleNo: vehicleNo,
+                driverName: driverName,
+                deviceId: deviceId,
+                imageUrl: imageUrl,
+                status: "Pending",
+                source: "driver_portal",
+                submittedAt: serverTimestamp()
+            }
         );
 
+        await setDoc(
+            doc(db, "podRequestStatus", grNo),
+            {
+                grNo: grNo,
+                status: "Pending",
+                updatedAt: serverTimestamp()
+            }
+        );
 
-    await setDoc(
-        requestRef,
-        {
-
-            grNo:
-                grNo,
-
-            vehicleNo:
-                vehicleNo,
-
-            driverName:
-                driverName,
-
-            deviceId:
-                deviceId,
-
-            imageUrl:
-                imageUrl,
-
-            status:
-                "Pending",
-
-            source:
-                "driver_portal",
-
-            submittedAt:
-                serverTimestamp()
-
-        }
-    );
-
-    await setDoc(
-        doc(db, "podRequestStatus", grNo),
-        {
+        const history = readDriverHistory().filter(
+            (item) => item.grNo !== grNo
+        );
+        history.unshift({
             grNo: grNo,
-            status: "Pending",
-            updatedAt: serverTimestamp()
-        }
-    );
-
-    const history = readDriverHistory().filter(
-        (item) => item.grNo !== grNo
-    );
-    history.unshift({
-        grNo: grNo,
-        vehicleNo: vehicleNo,
-        driverName: driverName,
-        submittedAt: new Date().toISOString(),
-        status: "Pending"
-    });
-    writeDriverHistory(history);
-    renderDriverHistory(history);
+            vehicleNo: vehicleNo,
+            driverName: driverName,
+            submittedAt: new Date().toISOString(),
+            status: "Pending"
+        });
+        writeDriverHistory(history);
+        renderDriverHistory(history);
+    } finally {
+        hideDriverLoader();
+    }
 
 }
 
