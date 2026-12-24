@@ -755,27 +755,46 @@
 
         <section class="card" id="driverLocalHistorySection" style="margin-top:20px;">
 
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+                       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
                 <h3 style="margin:0;font-size:18px;">
                     My Upload History
                 </h3>
-                <button
-                    type="button"
-                    id="refreshDriverHistoryBtn"
-                    style="
-                        padding:8px 12px;
-                        border:none;
-                        border-radius:6px;
-                        background:#1261a0;
-                        color:white;
-                        font-size:13px;
-                        font-weight:bold;
-                        cursor:pointer;
-                    "
-                >
-                    Refresh Status
-                </button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button
+                        type="button"
+                        id="refreshDriverHistoryBtn"
+                        style="
+                            padding:8px 12px;
+                            border:none;
+                            border-radius:6px;
+                            background:#1261a0;
+                            color:white;
+                            font-size:13px;
+                            font-weight:bold;
+                            cursor:pointer;
+                        "
+                    >
+                        Refresh Status
+                    </button>
+                    <button
+                        type="button"
+                        id="clearDriverHistoryBtn"
+                        style="
+                            padding:8px 12px;
+                            border:none;
+                            border-radius:6px;
+                            background:#cc0000;
+                            color:white;
+                            font-size:13px;
+                            font-weight:bold;
+                            cursor:pointer;
+                        "
+                    >
+                        Clear History
+                    </button>
+                </div>
             </div>
+
 
             <p style="margin:0 0 14px;font-size:12px;color:#666;">
                 Stored privately on this device only.
@@ -1563,6 +1582,21 @@ async function syncDriverHistoryStatuses() {
 document
     .getElementById("refreshDriverHistoryBtn")
     ?.addEventListener("click", syncDriverHistoryStatuses);
+
+document
+    .getElementById("clearDriverHistoryBtn")
+    ?.addEventListener("click", () => {
+        const history = readDriverHistory();
+        if (history.length === 0) {
+            return;
+        }
+        if (!confirm("Delete all upload history saved on this device?")) {
+            return;
+        }
+        localStorage.removeItem(DRIVER_HISTORY_KEY);
+        renderDriverHistory([]);
+    });
+
 
 syncDriverHistoryStatuses();
 
