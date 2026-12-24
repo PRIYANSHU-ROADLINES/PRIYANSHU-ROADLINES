@@ -1708,13 +1708,18 @@ async function createPodRequest(
                 } else {
                     showError("Unable to submit the POD request. Please try again.");
                 }
-            } finally {
+                        } finally {
                 submitBtn.disabled = false;
                 submitBtn.textContent = "⬆ Submit POD";
                 hideDriverLoader();
             }
         }
     );
+
+    checkDeviceBeforeForm();
+
+    </script>
+
 
 
 
