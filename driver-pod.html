@@ -1435,17 +1435,35 @@ function renderDriverHistory(items) {
     });
 }
 
+const MIN_DRIVER_LOADER_MS = 1500;
+let driverLoaderShownAt = 0;
+let driverLoaderTimer = null;
+
 function showDriverLoader(text = "Loading...") {
     const overlay = document.getElementById("driverLoaderOverlay");
     const label = document.getElementById("driverLoaderText");
+    if (driverLoaderTimer) {
+        clearTimeout(driverLoaderTimer);
+        driverLoaderTimer = null;
+    }
+    driverLoaderShownAt = Date.now();
     if (label) label.textContent = text;
     if (overlay) overlay.style.display = "flex";
 }
 
 function hideDriverLoader() {
     const overlay = document.getElementById("driverLoaderOverlay");
-    if (overlay) overlay.style.display = "none";
+    if (!overlay) return;
+
+    const elapsed = Date.now() - driverLoaderShownAt;
+    const remaining = Math.max(0, MIN_DRIVER_LOADER_MS - elapsed);
+
+    driverLoaderTimer = setTimeout(() => {
+        overlay.style.display = "none";
+        driverLoaderTimer = null;
+    }, remaining);
 }
+
 
 async function syncDriverHistoryStatuses() {
     const history = readDriverHistory();
