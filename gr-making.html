@@ -496,41 +496,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // Access is controlled by Firebase Auth (operators collection)
 
-  document.getElementById('masterResetBtn').onclick = () => {
-    const enteredPan = document.getElementById('masterPanInput').value.trim().toUpperCase();
-    if (enteredPan === MASTER_PAN) {
-      localStorage.setItem('prl_staff_pin', DEFAULT_PIN);
-      document.getElementById('lockError').style.color = '#16a34a';
-      document.getElementById('lockError').textContent = 'PIN reset to 2494! Unlocking portal...';
-      setTimeout(() => {
-        document.getElementById('lockError').style.color = '#dc2626';
-        document.getElementById('lockError').textContent = '';
-        document.getElementById('masterPanInput').value = '';
-        document.getElementById('forgotBox').style.display = 'none';
-        unlockPortal();
-      }, 900);
-    } else {
-      document.getElementById('lockError').style.color = '#dc2626';
-      document.getElementById('lockError').textContent = 'Invalid Company PAN Number.';
-    }
-  };
-
-  document.getElementById('lockNowBtn').onclick = () => {
-    sessionStorage.removeItem('prl_unlocked');
-    document.getElementById('pinInput').value = '';
-    document.getElementById('lockScreen').style.display = 'flex';
-  };
-
-  document.getElementById('changePinBtn').onclick = () => {
-    const curr = prompt('Enter current Staff PIN:');
-    if (curr !== getPin()) return alert('Incorrect current PIN.');
-    const next = prompt('Enter new 4 to 8 digit Staff PIN:');
-    if (next && next.trim().length >= 4) {
-      localStorage.setItem('prl_staff_pin', next.trim());
-      alert('Staff PIN updated successfully!');
-    }
-  };
-
+  
   // Load saved API key & Docket Number
   const savedKey = localStorage.getItem('gemini_api_key');
   if (savedKey) {
