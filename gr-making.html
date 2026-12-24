@@ -615,10 +615,6 @@
 <div id="printContainer"></div>
 
 <script>
-window.addEventListener('DOMContentLoaded', () => {
-  const DEFAULT_PIN = '2494';
-  const MASTER_PAN = 'AZZPC7615F';
-  const getPin = () => localStorage.getItem('prl_staff_pin') || DEFAULT_PIN;
 
   const unlockPortal = () => {
     document.getElementById('lockScreen').style.display = 'none';
