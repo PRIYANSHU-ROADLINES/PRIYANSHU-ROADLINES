@@ -288,67 +288,117 @@
     justify-content: center;
 }
 
-.driver-loader-box {
-    background: #fff;
-    padding: 26px 28px;
-    border-radius: 12px;
-    text-align: center;
-    min-width: 220px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-}
-
-.prl-loader-wrap {
-    position: relative;
-    width: 92px;
-    height: 92px;
-    margin: 0 auto 14px;
-    display: flex;
+.driver-loader-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    padding: 20px;
     align-items: center;
     justify-content: center;
 }
 
-.prl-loader-ring {
-    position: absolute;
-    inset: 0;
-    border: 4px solid #f0f0f0;
-    border-top: 4px solid #e00000;
-    border-right: 4px solid #111;
-    border-radius: 50%;
-    animation: driverSpin 0.9s linear infinite;
+.driver-loader-box {
+    background: #ffffff;
+    width: 100%;
+    max-width: 290px;
+    padding: 28px 26px 24px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
 }
 
-.prl-loader-logo {
-    width: 62px;
-    height: 62px;
+.prl-bank-emblem {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.prl-bank-emblem::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        110deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.72) 50%,
+        transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: prlBankSheen 2.1s ease-in-out infinite;
+}
+
+.prl-bank-logo {
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    border-radius: 50%;
-    animation: prlPulse 1.4s ease-in-out infinite;
+}
+
+.prl-bank-brand {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #111827;
+    margin-bottom: 6px;
 }
 
 .driver-loader-box p {
-    margin: 0;
-    font-size: 14px;
-    font-weight: bold;
-    color: #222;
+    margin: 0 0 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #4b5563;
 }
 
-@keyframes driverSpin {
-    to {
-        transform: rotate(360deg);
+.prl-bank-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.prl-bank-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 38%;
+    background: #c8102e;
+    border-radius: 999px;
+    animation: prlBankSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes prlBankSheen {
+    0% {
+        transform: translateX(-100%);
+    }
+    55%, 100% {
+        transform: translateX(100%);
     }
 }
 
-@keyframes prlPulse {
-    0%, 100% {
-        transform: scale(0.94);
-        opacity: 0.9;
+@keyframes prlBankSlide {
+    0% {
+        transform: translateX(-110%);
     }
-    50% {
-        transform: scale(1.04);
-        opacity: 1;
+    100% {
+        transform: translateX(285%);
     }
 }
-
 
     </style>
 
@@ -357,15 +407,19 @@
 
 <body>
 
-       <div id="driverLoaderOverlay" class="driver-loader-overlay" role="status" aria-live="polite">
+           <div id="driverLoaderOverlay" class="driver-loader-overlay" role="status" aria-live="polite">
         <div class="driver-loader-box">
-            <div class="prl-loader-wrap">
-                <div class="prl-loader-ring"></div>
-                <img src="images/logo.png" alt="PRL" class="prl-loader-logo">
+            <div class="prl-bank-emblem">
+                <img src="images/logo.png" alt="PRL" class="prl-bank-logo">
             </div>
-            <p id="driverLoaderText">Loading...</p>
+            <div class="prl-bank-brand">PRIYANSHU ROADLINES</div>
+            <p id="driverLoaderText">Verifying request...</p>
+            <div class="prl-bank-track">
+                <div class="prl-bank-bar"></div>
+            </div>
         </div>
     </div>
+
 
 
     <header class="header">
