@@ -1009,10 +1009,17 @@ window.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+            const elapsed = performance.now();
+      const remaining = Math.max(0, 1500 - elapsed);
+
       window.currentGrOperator = matched;
-      if (portalRoot) {
-        portalRoot.hidden = false;
-      }
+      setTimeout(() => {
+        if (portalRoot) {
+          portalRoot.hidden = false;
+        }
+        document.documentElement.classList.add("gr-authorized");
+      }, remaining);
+
     } catch (err) {
       console.error("GR operator verification failed:", err);
       window.location.replace("index.html");
