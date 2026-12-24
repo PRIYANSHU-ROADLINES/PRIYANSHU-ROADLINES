@@ -1574,54 +1574,49 @@ async function createPodRequest(
     imageUrl
 ) {
 
-    showDriverLoader("Submitting POD...");
-
-    try {
         const requestRef =
-            doc(
-                db,
-                "podUploadRequests",
-                grNo
-            );
-
-        await setDoc(
-            requestRef,
-            {
-                grNo: grNo,
-                vehicleNo: vehicleNo,
-                driverName: driverName,
-                deviceId: deviceId,
-                imageUrl: imageUrl,
-                status: "Pending",
-                source: "driver_portal",
-                submittedAt: serverTimestamp()
-            }
+        doc(
+            db,
+            "podUploadRequests",
+            grNo
         );
 
-        await setDoc(
-            doc(db, "podRequestStatus", grNo),
-            {
-                grNo: grNo,
-                status: "Pending",
-                updatedAt: serverTimestamp()
-            }
-        );
-
-        const history = readDriverHistory().filter(
-            (item) => item.grNo !== grNo
-        );
-        history.unshift({
+    await setDoc(
+        requestRef,
+        {
             grNo: grNo,
             vehicleNo: vehicleNo,
             driverName: driverName,
-            submittedAt: new Date().toISOString(),
-            status: "Pending"
-        });
-        writeDriverHistory(history);
-        renderDriverHistory(history);
-    } finally {
-        hideDriverLoader();
-    }
+            deviceId: deviceId,
+            imageUrl: imageUrl,
+            status: "Pending",
+            source: "driver_portal",
+            submittedAt: serverTimestamp()
+        }
+    );
+
+    await setDoc(
+        doc(db, "podRequestStatus", grNo),
+        {
+            grNo: grNo,
+            status: "Pending",
+            updatedAt: serverTimestamp()
+        }
+    );
+
+    const history = readDriverHistory().filter(
+        (item) => item.grNo !== grNo
+    );
+    history.unshift({
+        grNo: grNo,
+        vehicleNo: vehicleNo,
+        driverName: driverName,
+        submittedAt: new Date().toISOString(),
+        status: "Pending"
+    });
+    writeDriverHistory(history);
+    renderDriverHistory(history);
+
 
 }
 
@@ -1630,13 +1625,97 @@ async function createPodRequest(
     // FORM SUBMISSION
     // =========================================================
 
-    form.addEventListener(
+        form.addEventListener(
         "submit",
         async (event) => {
 
             event.preventDefault();
 
             hideMessages();
+
+            const grNo = normalizeGR(
+                document.getElementById("grNo").value
+            );
+            const vehicleNo = document
+                .getElementById("vehicleNo")
+                .value
+                .trim()
+                .toUpperCase()
+                .replace(/\s+/g, "");
+            const driverName = document
+                .getElementById("driverName")
+                .value
+                .trim();
+
+            if (!isValidGR(grNo)) {
+                showError("Wrong GR number. Please enter correct LR number.");
+                return;
+            }
+
+            if (!isValidVehicleNumber(vehicleNo)) {
+                showError("Please enter a valid Vehicle Number.");
+                return;
+            }
+
+            if (!isValidDriverName(driverName)) {
+                showError("Please enter a valid Driver Name.");
+                return;
+            }
+
+            if (!selectedPodImageFile) {
+                showError("Please select or capture a POD image.");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Uploading...";
+            showDriverLoader("Submitting POD...");
+
+            try {
+                const statusSnap = await getDoc(
+                    doc(db, "podRequestStatus", grNo)
+                );
+
+                if (
+                    statusSnap.exists() &&
+                    (statusSnap.data().status === "Pending" ||
+                        statusSnap.data().status === "Approved")
+                ) {
+                    showError("Wrong GR number. Please enter correct LR number.");
+                    return;
+                }
+
+                const deviceId = getDeviceId();
+                const imageUrl = await uploadToCloudinary(selectedPodImageFile);
+
+                await createPodRequest(
+                    grNo,
+                    vehicleNo,
+                    driverName,
+                    deviceId,
+                    imageUrl
+                );
+
+                form.reset();
+                selectedPodImageFile = null;
+                document.getElementById("selectedImageName").textContent =
+                    "No image selected";
+
+                showPodCertificate(grNo, vehicleNo, driverName);
+            } catch (error) {
+                if (error && error.code === "permission-denied") {
+                    showError("Wrong GR number. Please enter correct LR number.");
+                } else {
+                    showError("Unable to submit the POD request. Please try again.");
+                }
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "⬆ Submit POD";
+                hideDriverLoader();
+            }
+        }
+    );
+
 
 
             // ---------------------------------------------
@@ -1962,8 +2041,8 @@ else if (
                 else {
 
                     showError(
-                        "                CHECK GR/LR NO.                    
-                        Unable to submit the POD request. Please try again."
+                         
+                        "Unable to submit the POD request. Please try again."
                     );
 
                 }
