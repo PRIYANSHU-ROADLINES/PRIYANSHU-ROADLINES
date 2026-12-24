@@ -267,11 +267,144 @@
     @page { size: A4 landscape; margin: 7mm; }
   }
   
+<style id="grAuthGuardStyle">
+  html:not(.gr-authorized) body > *:not(#grAuthLoader) {
+    display: none !important;
+  }
+
+  html.gr-authorized #grAuthLoader {
+    display: none !important;
+  }
+
+  #grAuthLoader {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: #f4f6f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+  }
+
+  .gr-guard-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 290px;
+    padding: 28px 26px 24px;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
+
+  .gr-guard-emblem {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 14px;
+    padding: 8px;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .gr-guard-emblem::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.72) 50%,
+      transparent 70%
+    );
+    transform: translateX(-100%);
+    animation: grGuardSheen 2.1s ease-in-out infinite;
+  }
+
+  .gr-guard-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .gr-guard-brand {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #111827;
+    margin-bottom: 6px;
+  }
+
+  .gr-guard-card p {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #4b5563;
+  }
+
+  .gr-guard-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .gr-guard-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 38%;
+    background: #c8102e;
+    border-radius: 999px;
+    animation: grGuardSlide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes grGuardSheen {
+    0% {
+      transform: translateX(-100%);
+    }
+    55%, 100% {
+      transform: translateX(100%);
+    }
+  }
+
+  @keyframes grGuardSlide {
+    0% {
+      transform: translateX(-110%);
+    }
+    100% {
+      transform: translateX(285%);
+    }
+  }
+</style>
+
  
 
 </style>
 </head>
 <body>
+  <div id="grAuthLoader" role="status" aria-live="polite">
+    <div class="gr-guard-card">
+      <div class="gr-guard-emblem">
+        <img src="images/logo.png" alt="PRL" class="gr-guard-logo">
+      </div>
+      <div class="gr-guard-brand">PRIYANSHU ROADLINES</div>
+      <p>Verifying staff access...</p>
+      <div class="gr-guard-track">
+        <div class="gr-guard-bar"></div>
+      </div>
+    </div>
+  </div>
+
 
 
 
