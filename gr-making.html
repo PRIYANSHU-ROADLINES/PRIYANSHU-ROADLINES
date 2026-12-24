@@ -299,8 +299,6 @@
   </div>
   <div class="nav-actions">
     <button type="button" class="nav-btn" id="toggleHistoryBtn">Docket History (<span id="histCount">0</span>)</button>
-    <button type="button" class="nav-btn" id="changePinBtn">Change PIN</button>
-    <button type="button" class="nav-btn" id="lockNowBtn">Lock</button>
   </div>
 </nav>
 
@@ -496,25 +494,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
   if (sessionStorage.getItem('prl_unlocked') === '1') unlockPortal();
 
-  document.getElementById('unlockBtn').onclick = () => {
-    const val = document.getElementById('pinInput').value.trim();
-    if (val === getPin()) {
-      unlockPortal();
-      document.getElementById('lockError').textContent = '';
-    } else {
-      document.getElementById('lockError').textContent = 'Incorrect PIN. Click "Forgot PIN?" below if needed.';
-      document.getElementById('pinInput').value = '';
-    }
-  };
-  document.getElementById('pinInput').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') document.getElementById('unlockBtn').click();
-  });
-
-  // Forgot PIN Master PAN Recovery
-  document.getElementById('toggleForgotBtn').onclick = () => {
-    const box = document.getElementById('forgotBox');
-    box.style.display = box.style.display === 'block' ? 'none' : 'block';
-  };
+    // Access is controlled by Firebase Auth (operators collection)
 
   document.getElementById('masterResetBtn').onclick = () => {
     const enteredPan = document.getElementById('masterPanInput').value.trim().toUpperCase();
